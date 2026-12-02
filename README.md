@@ -96,7 +96,7 @@ composer test             # PHPUnit
 composer analyse          # PHPStan, level max (včetně testů)
 ```
 
-**101 testů** v PHPUnit 11 (náhodné pořadí, selhání i na varování a deprecations):
+**102 testů** v PHPUnit 11 (náhodné pořadí, selhání i na varování a deprecations):
 
 - **Router** – constrainty včetně `\d{4}` a alternací (`cs|en` se ukotví celé, `csxyz` neprojde), escapování statických částí (`report.pdf` ≠ `reportXpdf`), URL-dekódování, 404 vs. 405 se seřazenou hlavičkou `Allow`, vnořené skupiny a pořadí middlewarů, obnovení stavu po výjimce ve skupině, generování URL (kódování, chybějící parametr, porušený constraint), odmítnutí chybných vzorů.
 - **Kontejner** – autowiring grafu se sdílenými instancemi, `make()` s přepsanými parametry, volitelné závislosti, singleton vs. továrna, srozumitelné chyby (nenavázané rozhraní, skalár bez výchozí hodnoty, abstraktní třída), cyklická závislost i s řetězem, převod skalárů z URL včetně přetečení intu.
