@@ -9,6 +9,7 @@
          failOnWarning="true"
          failOnNotice="true"
          failOnDeprecation="true"
+         failOnPhpunitDeprecation="true"
          beStrictAboutOutputDuringTests="true"
          displayDetailsOnTestsThatTriggerWarnings="true"
          displayDetailsOnTestsThatTriggerDeprecations="true">
@@ -20,7 +21,7 @@
             <directory>tests/Integration</directory>
         </testsuite>
     </testsuites>
-    <source restrictDeprecations="true" restrictNotices="true" restrictWarnings="true">
+    <source ignoreIndirectDeprecations="true" restrictNotices="true" restrictWarnings="true">
         <include>
             <directory>src</directory>
             <directory>app</directory>
