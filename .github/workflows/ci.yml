@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: PHPUnit (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.3", "8.4", "8.5"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo_sqlite
+          coverage: none
+          tools: composer:v2
+      - run: composer validate --strict
+      - name: Cache Composeru
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/composer/files
+          key: composer-${{ matrix.php }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ matrix.php }}-
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: vendor/bin/phpunit
+
+  phpstan:
+    name: PHPStan (level max)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, pdo_sqlite
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=github
+
+  smoke:
+    name: Smoke test REST API (php -S + curl)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring, pdo_sqlite
+          coverage: none
+          tools: composer:v2
+      # bez dev závislostí – ověří, že framework za běhu nic dalšího nepotřebuje
+      - run: composer install --no-dev --no-interaction --no-progress --classmap-authoritative
+      - name: Spustit server a zavolat API
+        env:
+          TODO_DSN: sqlite:${{ runner.temp }}/smoke.sqlite
+        run: |
+          set -euo pipefail
+          php -S 127.0.0.1:8080 -t public public/index.php > server.log 2>&1 &
+          base=http://127.0.0.1:8080
+          for _ in $(seq 1 40); do curl -sf "$base/health" > /dev/null && break; sleep 0.25; done
+
+          status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+          json=(-H 'Content-Type: application/json')
+
+          curl -sf "$base/health" | tee /dev/stderr | jq -e '.status == "ok" and .database == true'
+
+          created=$(curl -s -i -X POST "$base/api/todos" "${json[@]}" -d '{"title":"Koupit mléko"}')
+          echo "$created"
+          echo "$created" | head -n 1 | grep -q ' 201 '
+          echo "$created" | grep -qi '^Location: /api/todos/1'
+
+          curl -sf "$base/api/todos/1" | jq -e '.title == "Koupit mléko" and .completed == false'
+          curl -sf -X PATCH "$base/api/todos/1" "${json[@]}" -d '{"completed":true}' | jq -e '.completed == true'
+          curl -sf "$base/api/todos?completed=true" | jq -e '.meta.total == 1 and .data[0].id == 1'
+
+          # chyby jako JSON se správným statusem
+          test "$(status -X POST "$base/api/todos" "${json[@]}" -d '{"title":""}')" = 422
+          test "$(status -X POST "$base/api/todos" "${json[@]}" -d '{oops')" = 400
+          test "$(status -X POST "$base/api/todos" -d 'title=x')" = 415
+          curl -s "$base/api/todos/999" | jq -e '.error.status == 404 and .error.message == "Todo 999 not found"'
+          curl -s -i -X PUT "$base/api/todos/1" | grep -qi '^Allow: DELETE, GET, HEAD, PATCH'
+
+          test "$(status -X DELETE "$base/api/todos/1")" = 204
+          test "$(status "$base/api/todos/1")" = 404
+          echo "Smoke test prošel"
+      - name: Log serveru
+        if: always()
+        run: cat server.log || true
