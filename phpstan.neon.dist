@@ -1,0 +1,15 @@
+includes:
+    - vendor/phpstan/phpstan-phpunit/extension.neon
+    - vendor/phpstan/phpstan-phpunit/rules.neon
+
+parameters:
+    level: max
+    phpVersion: 80200
+    paths:
+        - src
+        - app
+        - public
+        - tests
+    tmpDir: var/phpstan
+    checkUninitializedProperties: true
+    checkImplicitMixed: false

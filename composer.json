@@ -1,0 +1,45 @@
+{
+    "name": "mikro/microframework",
+    "description": "Mikroframework pro PHP 8.2+ bez běhových závislostí: router, PSR-7-like HTTP zprávy, middleware a DI kontejner s autowiringem",
+    "type": "project",
+    "license": "MIT",
+    "keywords": ["framework", "router", "middleware", "dependency-injection", "rest"],
+    "require": {
+        "php": "^8.2",
+        "ext-json": "*",
+        "ext-mbstring": "*",
+        "ext-pdo": "*",
+        "ext-pdo_sqlite": "*"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Mikro\\": "src/",
+            "TodoApp\\": "app/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Mikro\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "check": ["@analyse", "@test"],
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php -S 127.0.0.1:8080 -t public public/index.php"
+        ]
+    }
+}

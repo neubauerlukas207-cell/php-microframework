@@ -1,0 +1,13 @@
+/vendor/
+/var/*
+!/var/.gitkeep
+/.phpunit.cache/
+/.phpunit.result.cache
+/phpstan.neon
+*.sqlite
+*.log
+
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
