@@ -42,6 +42,9 @@ final class ErrorHandlerMiddleware implements MiddlewareInterface
     public function render(Throwable $e): Response
     {
         $status = $e instanceof HttpException ? $e->getStatusCode() : 500;
+        if ($status < 400 || $status > 599) {
+            $status = 500; // chybová odpověď musí mít chybový status
+        }
         if ($status >= 500 && $this->reporter !== null) {
             ($this->reporter)($e);
         }

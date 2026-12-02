@@ -119,6 +119,14 @@ final class MiddlewareTest extends TestCase
         self::assertSame('Too Many Requests', self::jsonPath($response, 'error.message'));
     }
 
+    public function testNonErrorStatusInHttpExceptionBecomes500(): void
+    {
+        $response = (new ErrorHandlerMiddleware())->process(Request::create('GET', '/'), self::throwing(new HttpException(200, 'Odd')));
+
+        self::assertSame(500, $response->getStatusCode());
+        self::assertSame(500, self::jsonPath($response, 'error.status'));
+    }
+
     public function testUnexpectedErrorsDoNotLeakDetailsInProduction(): void
     {
         $reported = [];
